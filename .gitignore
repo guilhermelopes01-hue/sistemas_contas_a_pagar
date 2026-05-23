@@ -1,3 +1,6 @@
 .env
 data/
 node_modules/
+server-start.log
+server-start.err
+npm-debug.log*

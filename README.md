@@ -6,6 +6,8 @@ Sistema inicial de contas a pagar com:
 - cadastro de novos usuarios
 - login integrado ao banco MySQL
 - home protegida por sessao
+- cadastro de pessoas e fornecedores
+- lancamentos financeiros e impressao de boleto
 - suporte a MySQL remoto com SSL
 
 ## Como executar
@@ -33,16 +35,44 @@ npm start
 - `login.html`: tela de login
 - `cadastro.html`: tela de cadastro
 - `home.html`: area autenticada
+- `usuarios.html`: CRUD de usuarios
 - `server.js`: servidor HTTP + API de autenticacao
 - `database.sql`: script para executar no MySQL Workbench
 - `primeiro-acesso.sql`: modelo para inserir o primeiro usuario em `seguranca.tbUsuarios`
 - `.env.example`: configuracao de conexao com MySQL
+
+## Variaveis de ambiente
+
+Configure estas variaveis no ambiente de deploy:
+
+```env
+PORT=3000
+DB_HOST=seu-host-mysql
+DB_PORT=3306
+DB_USER=seu-usuario
+DB_PASSWORD=sua-senha
+DB_NAME=sistema_contas_pagar
+DB_SSL=false
+```
+
+Para bancos remotos que exigem SSL, use `DB_SSL=true`.
 
 ## API
 
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `GET /api/auth/me`
+- `GET /api/users`
+- `POST /api/users`
+- `PUT /api/users/:id`
+- `DELETE /api/users/:id`
+- `GET /api/pessoas`
+- `POST /api/pessoas`
+- `PUT /api/pessoas/:id`
+- `DELETE /api/pessoas/:id`
+- `GET /api/contas-receber`
+- `POST /api/contas-receber`
+- `PUT /api/contas-receber/:id`
 
 ## Observacao
 

@@ -3,48 +3,110 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Usuarios | FatureMais</title>
+  <title>Usuarios | ContaCerta</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="dashboard-page users-page">
-  <header class="app-header">
-    <a class="app-brand" href="home.html">Contas a Pagar</a>
+<body class="erp-page users-page">
+  <aside class="erp-sidebar">
+    <a class="erp-brand" href="home.html" aria-label="ContaCerta">
+      <span class="erp-brand-mark">AP</span>
+      <span>
+        <strong>ContaCerta</strong>
+        <small>Contas a Pagar</small>
+      </span>
+    </a>
 
-    <nav class="app-nav">
-      <a href="home.html">Inicio</a>
-      <div class="app-nav-dropdown">
-        <button class="app-nav-trigger" type="button">Cadastros <span class="app-nav-caret">▾</span></button>
-        <div class="app-nav-menu">
-          <span class="app-nav-menu-label">Cadastros</span>
-          <a href="usuarios.html" class="is-active">Usuario</a>
-        </div>
-      </div>
-      <a href="home.html#sobre">Sobre</a>
-      <a href="home.html#servicos">Servicos</a>
-      <a href="home.html#contato">Contato</a>
-      <button id="logoutButton" class="app-nav-link-button" type="button">Sair</button>
+    <nav class="erp-menu" aria-label="Navegacao principal">
+      <a class="erp-menu-item" href="home.html">
+        <span></span>Fornecedores
+      </a>
+      <a class="erp-menu-item" href="home.html">
+        <span></span>Pessoas
+      </a>
+      <a class="erp-menu-item is-active" href="usuarios.html" aria-current="page">
+        <span></span>Usuarios
+      </a>
+      <a class="erp-menu-item" href="home.html">
+        <span></span>Boletos
+      </a>
+      <a class="erp-menu-item" href="home.html">
+        <span></span>Financeiro
+      </a>
+      <a class="erp-menu-item" href="home.html">
+        <span></span>Aprovacoes
+      </a>
+      <a class="erp-menu-item" href="home.html">
+        <span></span>Conciliacao
+      </a>
+      <a class="erp-menu-item" href="home.html">
+        <span></span>Relatorios
+      </a>
     </nav>
-  </header>
 
-  <main class="users-main">
-    <section class="users-shell">
-      <div class="users-shell-header">
-        <div>
-          <p class="users-shell-eyebrow">Sprint - Usuarios - CRUD</p>
-          <p class="users-breadcrumb">Cadastros / Usuario</p>
-          <h1>Usuarios - Listar</h1>
-        </div>
-        <div class="users-session">
-          <span>Logado como</span>
+    <div class="erp-env">
+      <span></span>
+      Ambiente de homologacao
+    </div>
+  </aside>
+
+  <main class="erp-main users-main">
+    <header class="erp-topbar">
+      <div class="erp-title-block">
+        <p>ERP FINANCEIRO</p>
+        <h1>Gestao profissional de contas a pagar</h1>
+      </div>
+
+      <div class="erp-top-actions">
+        <label class="erp-search" for="userSearch">
+          <strong>Buscar</strong>
+          <input id="userSearch" type="search" placeholder="Nome, e-mail ou perfil">
+        </label>
+
+        <div class="erp-user-pill">
+          <span id="userInitials">US</span>
           <strong id="userName">Carregando...</strong>
         </div>
-      </div>
 
-      <div class="users-toolbar">
-        <button id="addButton" class="crud-button button-blue" type="button">Incluir</button>
-        <button id="editButton" class="crud-button button-blue" type="button" disabled>Editar</button>
-        <button id="deleteButton" class="crud-button button-red" type="button" disabled>Excluir</button>
-        <button id="printButton" class="crud-button button-blue" type="button">Imprimir</button>
+        <button id="logoutButton" class="erp-logout" type="button">Sair</button>
+      </div>
+    </header>
+
+    <section class="erp-kpis users-kpis" aria-label="Indicadores de usuarios">
+      <article class="erp-kpi erp-kpi-green">
+        <span>Usuarios ativos</span>
+        <strong id="kpiUsersTotal">0</strong>
+        <small id="kpiUsersTotalHint">0 registro(s) cadastrados</small>
+      </article>
+      <article class="erp-kpi erp-kpi-blue">
+        <span>Lista filtrada</span>
+        <strong id="kpiUsersFiltered">0</strong>
+        <small id="kpiUsersFilteredHint">Busca sem filtro</small>
+      </article>
+      <article class="erp-kpi erp-kpi-green">
+        <span>Administradores</span>
+        <strong id="kpiUsersAdmins">0</strong>
+        <small id="kpiUsersAdminsHint">Perfis com acesso total</small>
+      </article>
+      <article class="erp-kpi erp-kpi-orange">
+        <span>Selecionado</span>
+        <strong id="kpiUsersSelected">-</strong>
+        <small id="kpiUsersSelectedHint">Nenhum usuario selecionado</small>
+      </article>
+    </section>
+
+    <section class="users-shell">
+      <div class="erp-module-heading users-module-heading">
+        <div>
+          <p>CADASTROS / USUARIOS</p>
+          <h2>Usuarios - Listar</h2>
+          <span>Gerencie quem pode acessar o sistema, incluir novos usuarios e remover acessos antigos.</span>
+        </div>
+        <div class="erp-toolbar users-toolbar">
+          <button id="addButton" class="crud-button button-blue" type="button">Incluir</button>
+          <button id="editButton" class="crud-button button-blue" type="button" disabled>Editar</button>
+          <button id="deleteButton" class="crud-button button-red" type="button" disabled>Excluir</button>
+          <button id="printButton" class="crud-button button-blue" type="button">Imprimir</button>
+        </div>
       </div>
 
       <p id="listMessage" class="list-message"></p>

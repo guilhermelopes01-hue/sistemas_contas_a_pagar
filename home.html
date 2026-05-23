@@ -3,72 +3,605 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Home | FatureMais</title>
+  <title>ContaCerta | ERP Financeiro</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="dashboard-page">
-  <header class="app-header">
-    <a class="app-brand" href="home.html">Savir Sistemas</a>
+<body class="erp-page">
+  <aside class="erp-sidebar">
+    <a class="erp-brand" href="home.html" aria-label="ContaCerta">
+      <span class="erp-brand-mark">AP</span>
+      <span>
+        <strong>ContaCerta</strong>
+        <small>Contas a Pagar</small>
+      </span>
+    </a>
 
-    <nav class="app-nav">
-      <a href="#inicio">Inicio</a>
-      <div class="app-nav-dropdown">
-        <button class="app-nav-trigger" type="button">Cadastros <span class="app-nav-caret">▾</span></button>
-        <div class="app-nav-menu">
-          <span class="app-nav-menu-label">Cadastros</span>
-          <a href="usuarios.html">Usuario</a>
+    <nav class="erp-menu" aria-label="Navegacao principal">
+      <button class="erp-menu-item" type="button" data-view="fornecedores">
+        <span></span>Fornecedores
+      </button>
+      <button class="erp-menu-item is-active" type="button" data-view="pessoas">
+        <span></span>Pessoas
+      </button>
+      <a class="erp-menu-item" href="usuarios.html">
+        <span></span>Usuarios
+      </a>
+      <button class="erp-menu-item" type="button" data-view="boletos">
+        <span></span>Boletos
+      </button>
+      <button class="erp-menu-item" type="button" data-view="financeiro">
+        <span></span>Financeiro
+      </button>
+      <button class="erp-menu-item" type="button" data-view="boletos" data-section-label="Aprovacoes">
+        <span></span>Aprovacoes
+      </button>
+      <button class="erp-menu-item" type="button" data-view="financeiro" data-section-label="Conciliacao">
+        <span></span>Conciliacao
+      </button>
+      <button class="erp-menu-item" type="button" data-view="relatorios">
+        <span></span>Relatorios
+      </button>
+    </nav>
+
+    <div class="erp-env">
+      <span></span>
+      Ambiente de homologacao
+    </div>
+  </aside>
+
+  <main class="erp-main">
+    <header class="erp-topbar">
+      <div class="erp-title-block">
+        <p>ERP FINANCEIRO</p>
+        <h1>Gestao profissional de contas a pagar</h1>
+      </div>
+
+      <div class="erp-top-actions">
+        <label class="erp-search" for="globalSearch">
+          <strong>Buscar</strong>
+          <input id="globalSearch" type="search" placeholder="Fornecedor, boleto ou CNPJ">
+        </label>
+
+        <div class="erp-user-pill">
+          <span id="userInitials">GF</span>
+          <strong id="userRole">Financeiro</strong>
+        </div>
+
+        <button id="logoutButton" class="erp-logout" type="button">Sair</button>
+      </div>
+    </header>
+
+    <section class="erp-kpis" aria-label="Indicadores financeiros">
+      <article class="erp-kpi erp-kpi-green">
+        <span>Aberto no mes</span>
+        <strong id="kpiOpenAmount">R$ 0,00</strong>
+        <small id="kpiOpenCount">0 titulos programados</small>
+      </article>
+      <article class="erp-kpi erp-kpi-blue">
+        <span>Vencem em 7 dias</span>
+        <strong id="kpiDueAmount">R$ 0,00</strong>
+        <small id="kpiDueCount">0 boletos aguardando aprovacao</small>
+      </article>
+      <article class="erp-kpi erp-kpi-green">
+        <span>Fornecedores ativos</span>
+        <strong id="kpiSuppliers">0</strong>
+        <small id="kpiSuppliersHint">0% com dados completos</small>
+      </article>
+      <article class="erp-kpi erp-kpi-orange">
+        <span>DDA importado</span>
+        <strong id="kpiDda">0</strong>
+        <small id="kpiDdaHint">0 divergencias para revisar</small>
+      </article>
+    </section>
+
+    <p id="appMessage" class="erp-message"></p>
+
+    <section id="viewFornecedores" class="erp-view" data-view-panel="fornecedores">
+      <div class="erp-module-heading">
+        <div>
+          <p>CADASTROS / FORNECEDORES</p>
+          <h2>Cadastro de Fornecedor</h2>
+          <span>Registro do fornecedor usado nos boletos, lancamentos financeiros e relatorios de pagamento.</span>
+        </div>
+        <div class="erp-toolbar">
+          <button id="clearFornecedorButton" class="erp-button erp-button-secondary" type="button">Limpar</button>
+          <button id="deleteFornecedorButton" class="erp-button erp-button-danger" type="button" disabled>Excluir fornecedor</button>
+          <button id="saveFornecedorButton" class="erp-button erp-button-primary" type="submit" form="fornecedorForm">Salvar fornecedor</button>
         </div>
       </div>
-      <a href="#sobre">Sobre</a>
-      <a href="#servicos">Servicos</a>
-      <a href="#contato">Contato</a>
-      <button id="logoutButton" class="app-nav-link-button" type="button">Sair</button>
-    </nav>
-  </header>
 
-  <main class="dashboard-main">
-    <section class="welcome-card" id="inicio">
-      <span class="eyebrow">Painel inicial</span>
-      <h1>Seu acesso esta ativo.</h1>
-      <p id="userEmail">
-        Estamos carregando os dados da sua sessao para continuar a navegacao.
-      </p>
-      <div class="dashboard-user-inline">
-        <span class="dashboard-user-label">Usuario logado</span>
-        <strong id="userName">Carregando...</strong>
+      <div class="erp-content-grid">
+        <form id="fornecedorForm" class="erp-panel erp-form-panel">
+          <div class="erp-panel-header">
+            <h3>Dados do fornecedor</h3>
+            <span class="erp-status erp-status-green">Cadastro ativo</span>
+          </div>
+
+          <div class="erp-field-grid erp-field-grid-fornecedor">
+            <label>
+              <span>ID fornecedor</span>
+              <input id="fornecedorId" type="text" readonly>
+            </label>
+            <label class="erp-field-wide">
+              <span>Nome / razao social</span>
+              <input id="fornecedorNome" type="text" maxlength="200" required>
+            </label>
+            <label>
+              <span>CPF/CNPJ</span>
+              <input id="fornecedorDocumento" type="text" maxlength="14" placeholder="Somente numeros" required>
+            </label>
+            <label>
+              <span>Data de cadastro</span>
+              <input id="fornecedorCadastro" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" required>
+            </label>
+            <label>
+              <span>Telefone comercial</span>
+              <input id="fornecedorTelefone" type="text" maxlength="20" placeholder="(00) 00000-0000" required>
+            </label>
+            <label>
+              <span>Tipo de fornecedor</span>
+              <select id="fornecedorTipoId" required></select>
+            </label>
+            <label>
+              <span>Atualizado por</span>
+              <input id="fornecedorAtualizadoPor" type="text" readonly>
+            </label>
+            <label>
+              <span>Atualizado em</span>
+              <input id="fornecedorAtualizadoEm" type="text" readonly>
+            </label>
+          </div>
+        </form>
+
+        <div class="erp-side-stack">
+          <aside class="erp-panel erp-summary-panel">
+            <div class="erp-panel-header">
+              <h3>Resumo</h3>
+              <span class="erp-chip">FORN</span>
+            </div>
+            <div class="erp-person-summary">
+              <span id="fornecedorResumoInitials">FN</span>
+              <div>
+                <strong id="fornecedorResumoNome">Novo fornecedor</strong>
+                <small id="fornecedorResumoDocumento">CPF/CNPJ</small>
+                <small>Tipo vinculado</small>
+                <strong id="fornecedorResumoTipo">-</strong>
+              </div>
+            </div>
+          </aside>
+
+          <aside class="erp-panel erp-audit-panel">
+            <h3>Auditoria</h3>
+            <strong id="fornecedorAuditoriaData">-</strong>
+            <span id="fornecedorAuditoriaUsuario">Atualizado por -</span>
+          </aside>
+        </div>
       </div>
+
+      <section class="erp-panel erp-table-panel">
+        <h3>Fornecedores cadastrados</h3>
+        <div class="erp-table-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome / razao social</th>
+                <th>CPF/CNPJ</th>
+                <th>Telefone</th>
+                <th>Tipo</th>
+                <th>Atualizado em</th>
+              </tr>
+            </thead>
+            <tbody id="fornecedoresTableBody">
+              <tr><td colspan="6">Carregando fornecedores...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
-    <section class="dashboard-grid" id="servicos">
-      <article class="dashboard-card">
-        <span>Status</span>
-        <strong>Integracao concluida</strong>
-        <p>Cadastro e login ja estao conectados ao banco com persistencia de sessao.</p>
-      </article>
-      <article class="dashboard-card">
-        <span>Proximo passo</span>
-        <strong>Usuarios - CRUD</strong>
-        <p>O menu Cadastros ja possui o subitem Usuario com listagem, inclusao, edicao, exclusao e impressao.</p>
-      </article>
-      <article class="dashboard-card">
-        <span>Estrutura</span>
-        <strong>Frontend + API</strong>
-        <p>O projeto esta organizado para evoluir os demais modulos sem perder a fidelidade ao DER.</p>
-      </article>
+    <section id="viewPessoas" class="erp-view is-active" data-view-panel="pessoas">
+      <div class="erp-module-heading">
+        <div>
+          <p>CADASTROS / PESSOAS</p>
+          <h2>Cadastro de Pessoa</h2>
+          <span>Registro de pessoa fisica vinculada aos processos financeiros, auditoria e permissoes internas.</span>
+        </div>
+        <div class="erp-toolbar">
+          <button id="clearPessoaButton" class="erp-button erp-button-secondary" type="button">Limpar</button>
+          <button id="deletePessoaButton" class="erp-button erp-button-danger" type="button" disabled>Excluir pessoa</button>
+          <button id="savePessoaButton" class="erp-button erp-button-primary" type="submit" form="pessoaForm">Salvar pessoa</button>
+        </div>
+      </div>
+
+      <div class="erp-content-grid">
+        <form id="pessoaForm" class="erp-panel erp-form-panel">
+          <div class="erp-panel-header">
+            <h3>Dados da pessoa</h3>
+            <span class="erp-status erp-status-green">Cadastro ativo</span>
+          </div>
+
+          <div class="erp-field-grid erp-field-grid-person">
+            <label>
+              <span>ID da pessoa</span>
+              <input id="pessoaId" type="text" readonly>
+            </label>
+            <label class="erp-field-wide">
+              <span>Nome completo da pessoa</span>
+              <input id="pessoaNome" type="text" maxlength="200" required>
+            </label>
+            <label>
+              <span>CPF</span>
+              <input id="pessoaCpf" type="text" maxlength="14" placeholder="000.000.000-00" required>
+            </label>
+            <label>
+              <span>Data de nascimento</span>
+              <input id="pessoaNascimento" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" required>
+            </label>
+            <label>
+              <span>Telefone</span>
+              <input id="pessoaTelefone" type="text" maxlength="20" placeholder="(00) 00000-0000" required>
+            </label>
+            <label>
+              <span>Pessoa ID Tipo</span>
+              <select id="pessoaTipoId" required></select>
+            </label>
+            <label>
+              <span>Atualizado por</span>
+              <input id="pessoaAtualizadoPor" type="text" readonly>
+            </label>
+            <label>
+              <span>Atualizado em</span>
+              <input id="pessoaAtualizadoEm" type="text" readonly>
+            </label>
+          </div>
+        </form>
+
+        <div class="erp-side-stack">
+          <aside class="erp-panel erp-summary-panel">
+            <div class="erp-panel-header">
+              <h3>Resumo</h3>
+              <span class="erp-chip">PF</span>
+            </div>
+            <div class="erp-person-summary">
+              <span id="pessoaResumoInitials">GF</span>
+              <div>
+                <strong id="pessoaResumoNome">Nenhuma pessoa selecionada</strong>
+                <small id="pessoaResumoCpf">CPF</small>
+                <small>Tipo vinculado</small>
+                <strong id="pessoaResumoTipo">-</strong>
+              </div>
+            </div>
+          </aside>
+
+          <aside class="erp-panel erp-audit-panel">
+            <h3>Auditoria</h3>
+            <strong id="pessoaAuditoriaData">-</strong>
+            <span id="pessoaAuditoriaUsuario">Atualizado por -</span>
+          </aside>
+        </div>
+      </div>
+
+      <section class="erp-panel erp-table-panel">
+        <h3>Pessoas recentes</h3>
+        <div class="erp-table-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome completo</th>
+                <th>CPF</th>
+                <th>Telefone</th>
+                <th>Tipo</th>
+                <th>Atualizado em</th>
+              </tr>
+            </thead>
+            <tbody id="pessoasTableBody">
+              <tr><td colspan="6">Carregando pessoas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
 
-    <section class="dashboard-grid">
-      <article class="dashboard-card" id="sobre">
-        <span>Sobre</span>
-        <strong>Sprint de usuarios</strong>
-        <p>O sistema agora respeita o modelo relacional com segregacao por schemas e expande o CRUD dentro da area autenticada.</p>
-      </article>
-      <article class="dashboard-card" id="contato">
-        <span>Contato</span>
-        <strong>Suporte interno</strong>
-        <p>Use esta estrutura como base para as proximas sprints de pessoas, tipos de titulo e contas a receber.</p>
-      </article>
+    <section id="viewBoletos" class="erp-view" data-view-panel="boletos">
+      <div class="erp-module-heading">
+        <div>
+          <p>LANCAMENTOS / BOLETOS</p>
+          <h2>Cadastrar boleto brasileiro</h2>
+          <span>Registro de titulo com linha digitavel, codigo de barras, vencimento e aprovacao financeira.</span>
+        </div>
+        <div class="erp-toolbar">
+          <input id="boletoPdfInput" type="file" accept="application/pdf" hidden>
+          <button id="attachPdfButton" class="erp-button erp-button-secondary" type="button">Anexar PDF</button>
+          <button id="saveBoletoButton" class="erp-button erp-button-primary" type="submit" form="boletoForm">Programar</button>
+        </div>
+      </div>
+
+      <div class="erp-content-grid">
+        <form id="boletoForm" class="erp-panel erp-form-panel">
+          <div class="erp-panel-header">
+            <h3>Identificacao do titulo</h3>
+            <span class="erp-status erp-status-green">Linha digitavel OK</span>
+          </div>
+
+          <div class="erp-field-grid erp-field-grid-boleto">
+            <label class="erp-field-wide">
+              <span>Linha digitavel</span>
+              <input id="boletoLinha" type="text" required>
+            </label>
+            <label>
+              <span>Banco emissor</span>
+              <input id="boletoBanco" type="text" placeholder="001 - Banco do Brasil">
+            </label>
+            <label class="erp-field-wide">
+              <span>Codigo de barras</span>
+              <input id="boletoCodigo" type="text">
+            </label>
+            <label>
+              <span>Nosso numero</span>
+              <input id="boletoNossoNumero" type="text">
+            </label>
+            <label>
+              <span>Documento</span>
+              <input id="boletoDocumento" type="text">
+            </label>
+            <label class="erp-field-wide">
+              <span>Beneficiario / fornecedor</span>
+              <input id="boletoFornecedor" type="text" list="fornecedorOptions" required>
+            </label>
+            <label>
+              <span>Vencimento</span>
+              <input id="boletoVencimento" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" required>
+            </label>
+            <label>
+              <span>Valor</span>
+              <input id="boletoValor" type="text" inputmode="decimal" placeholder="R$ 0,00" required>
+            </label>
+          </div>
+        </form>
+
+        <div class="erp-side-stack">
+          <aside class="erp-panel erp-boleto-card">
+            <div class="erp-bank-line">
+              <strong id="boletoResumoBancoCodigo">001-9</strong>
+              <span id="boletoResumoBancoNome">Banco do Brasil</span>
+            </div>
+            <div class="erp-barcode" id="boletoResumoLinha">00190.00009 01234.567890<br>12345.678901 7 10230000125000</div>
+            <small>Beneficiario</small>
+            <strong id="boletoResumoFornecedor">-</strong>
+            <div class="erp-boleto-values">
+              <span>Valor <strong id="boletoResumoValor">R$ 0,00</strong></span>
+              <span>Vencimento <strong id="boletoResumoVencimento">-</strong></span>
+            </div>
+          </aside>
+
+          <aside class="erp-panel erp-flow-panel">
+            <h3>Fluxo de aprovacao</h3>
+            <div>
+              <strong>Fiscal conferido</strong>
+              <span>Gestor pendente</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <section class="erp-panel erp-table-panel">
+        <h3>Boletos em aberto</h3>
+        <div class="erp-table-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Documento</th>
+                <th>Fornecedor</th>
+                <th>Banco</th>
+                <th>Vencimento</th>
+                <th>Valor</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="boletosTableBody">
+              <tr><td colspan="6">Carregando boletos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
+
+    <section id="viewFinanceiro" class="erp-view" data-view-panel="financeiro">
+      <div class="erp-module-heading">
+        <div>
+          <p>LANCAMENTOS / FINANCEIRO</p>
+          <h2>Financeiro</h2>
+          <span>Registro financeiro do titulo a pagar, com fornecedor, valores, vencimento, pagamento e auditoria.</span>
+        </div>
+        <div class="erp-toolbar">
+          <button id="conciliarButton" class="erp-button erp-button-secondary" type="button">Conciliar</button>
+          <button id="saveFinanceiroButton" class="erp-button erp-button-primary" type="submit" form="financeiroForm">Salvar financeiro</button>
+        </div>
+      </div>
+
+      <div class="erp-content-grid">
+        <form id="financeiroForm" class="erp-panel erp-form-panel">
+          <div class="erp-panel-header">
+            <h3>Dados financeiros</h3>
+            <span class="erp-status erp-status-orange">Aguardando pagamento</span>
+          </div>
+
+          <div class="erp-field-grid erp-field-grid-financeiro">
+            <label>
+              <span>ID do fornecedor</span>
+              <input id="financeiroFornecedorId" type="text" list="fornecedorIdOptions" required>
+            </label>
+            <label>
+              <span>Valor em reais</span>
+              <input id="financeiroValor" type="text" inputmode="decimal" placeholder="R$ 0,00" required>
+            </label>
+            <label>
+              <span>Data de vencimento</span>
+              <input id="financeiroVencimento" type="text" inputmode="numeric" placeholder="dd/mm/aaaa" required>
+            </label>
+            <label>
+              <span>Data de pagamento</span>
+              <input id="financeiroPagamento" type="text" inputmode="numeric" placeholder="dd/mm/aaaa">
+            </label>
+            <label>
+              <span>Titulo ID</span>
+              <input id="financeiroTituloId" type="text" readonly>
+            </label>
+            <label>
+              <span>Atualizado por</span>
+              <input id="financeiroAtualizadoPor" type="text" readonly>
+            </label>
+            <label>
+              <span>Atualizado em</span>
+              <input id="financeiroAtualizadoEm" type="text" readonly>
+            </label>
+          </div>
+        </form>
+
+        <div class="erp-side-stack">
+          <aside class="erp-panel erp-title-summary">
+            <div class="erp-panel-header">
+              <h3>Resumo do titulo</h3>
+              <span id="financeiroResumoId" class="erp-chip">Titulo</span>
+            </div>
+            <strong id="financeiroResumoValor">R$ 0,00</strong>
+            <div>
+              <span>Fornecedor <strong id="financeiroResumoFornecedor">-</strong></span>
+              <span>Vencimento <strong id="financeiroResumoVencimento">-</strong></span>
+            </div>
+          </aside>
+
+          <aside class="erp-panel erp-audit-panel">
+            <h3>Auditoria</h3>
+            <strong id="financeiroAuditoriaData">-</strong>
+            <span id="financeiroAuditoriaUsuario">Atualizado por -</span>
+          </aside>
+        </div>
+      </div>
+
+      <section class="erp-panel erp-table-panel">
+        <h3>Financeiro recente</h3>
+        <div class="erp-table-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Titulo ID</th>
+                <th>ID fornecedor</th>
+                <th>Valor</th>
+                <th>Vencimento</th>
+                <th>Pagamento</th>
+                <th>Atualizado por</th>
+              </tr>
+            </thead>
+            <tbody id="financeiroTableBody">
+              <tr><td colspan="6">Carregando financeiro...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section id="viewRelatorios" class="erp-view" data-view-panel="relatorios">
+      <div class="erp-module-heading">
+        <div>
+          <p>RELATORIOS / BOLETOS</p>
+          <h2>Impressao de Boleto</h2>
+          <span>Selecione um boleto financeiro e imprima a via de conferencia para pagamento.</span>
+        </div>
+        <div class="erp-toolbar">
+          <button id="printBoletoButton" class="erp-button erp-button-primary" type="button">Imprimir boleto</button>
+        </div>
+      </div>
+
+      <div class="erp-report-layout">
+        <section id="boletoPrintArea" class="erp-panel erp-print-boleto">
+          <div class="erp-bank-line">
+            <strong id="relatorioBoletoBancoCodigo">001-9</strong>
+            <span id="relatorioBoletoBancoNome">Banco / Relatorio</span>
+          </div>
+
+          <div class="erp-boleto-print-head">
+            <div>
+              <small>Documento</small>
+              <strong id="relatorioBoletoDocumento">Titulo -</strong>
+            </div>
+            <div>
+              <small>Emissao</small>
+              <strong id="relatorioBoletoEmissao">-</strong>
+            </div>
+            <div>
+              <small>Status</small>
+              <strong id="relatorioBoletoStatus">-</strong>
+            </div>
+          </div>
+
+          <div class="erp-boleto-line" id="relatorioBoletoLinha">Selecione um boleto para imprimir.</div>
+
+          <div class="erp-boleto-print-grid">
+            <div>
+              <small>Beneficiario / fornecedor</small>
+              <strong id="relatorioBoletoFornecedor">-</strong>
+            </div>
+            <div>
+              <small>Vencimento</small>
+              <strong id="relatorioBoletoVencimento">-</strong>
+            </div>
+            <div>
+              <small>Valor do documento</small>
+              <strong id="relatorioBoletoValor">R$ 0,00</strong>
+            </div>
+            <div>
+              <small>Codigo de referencia</small>
+              <strong id="relatorioBoletoCodigo">-</strong>
+            </div>
+          </div>
+
+          <div class="erp-boleto-barcode" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </section>
+
+        <aside class="erp-panel erp-report-side">
+          <h3>Resumo do relatorio</h3>
+          <p>Use a tabela abaixo para selecionar o boleto desejado. O botao de impressao gera somente a via do boleto selecionado.</p>
+          <div>
+            <span>Total em aberto</span>
+            <strong id="relatorioTotalAberto">R$ 0,00</strong>
+          </div>
+          <div>
+            <span>Boletos listados</span>
+            <strong id="relatorioTotalBoletos">0</strong>
+          </div>
+        </aside>
+      </div>
+
+      <section class="erp-panel erp-table-panel erp-report-table-panel">
+        <h3>Boletos para impressao</h3>
+        <div class="erp-table-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Titulo</th>
+                <th>Fornecedor</th>
+                <th>Vencimento</th>
+                <th>Valor</th>
+                <th>Status</th>
+                <th>Acao</th>
+              </tr>
+            </thead>
+            <tbody id="relatoriosTableBody">
+              <tr><td colspan="6">Carregando boletos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <datalist id="fornecedorOptions"></datalist>
+    <datalist id="fornecedorIdOptions"></datalist>
   </main>
 
   <script src="shared.js"></script>

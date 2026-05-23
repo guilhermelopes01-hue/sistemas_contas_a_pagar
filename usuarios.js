@@ -1,5 +1,14 @@
 const logoutButton = document.getElementById("logoutButton");
 const userName = document.getElementById("userName");
+const userInitials = document.getElementById("userInitials");
+const userSearch = document.getElementById("userSearch");
+const kpiUsersTotal = document.getElementById("kpiUsersTotal");
+const kpiUsersTotalHint = document.getElementById("kpiUsersTotalHint");
+const kpiUsersFiltered = document.getElementById("kpiUsersFiltered");
+const kpiUsersFilteredHint = document.getElementById("kpiUsersFilteredHint");
+const kpiUsersAdmins = document.getElementById("kpiUsersAdmins");
+const kpiUsersSelected = document.getElementById("kpiUsersSelected");
+const kpiUsersSelectedHint = document.getElementById("kpiUsersSelectedHint");
 const addButton = document.getElementById("addButton");
 const editButton = document.getElementById("editButton");
 const deleteButton = document.getElementById("deleteButton");
@@ -20,12 +29,28 @@ let users = [];
 let selectedUserId = null;
 let editingUserId = null;
 
+function getInitials(name) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2);
+
+  return parts.length ? parts.map((part) => part[0]?.toUpperCase()).join("") : "US";
+}
+
 function setListMessage(message, type) {
   listMessage.textContent = message;
   listMessage.classList.remove("is-error", "is-success");
 
   if (type) {
     listMessage.classList.add(type === "error" ? "is-error" : "is-success");
+  }
+}
+
+function setText(element, value) {
+  if (element) {
+    element.textContent = value;
   }
 }
 
@@ -36,22 +61,54 @@ function setSelection(userId) {
   renderUsersTable();
 }
 
+function getFilteredUsers() {
+  const query = String(userSearch?.value || "").trim().toLowerCase();
+
+  if (!query) {
+    return users;
+  }
+
+  return users.filter((user) => (
+    String(user.id).includes(query) ||
+    user.nome.toLowerCase().includes(query) ||
+    user.email.toLowerCase().includes(query) ||
+    user.perfil.toLowerCase().includes(query)
+  ));
+}
+
+function renderUsersKpis(records = getFilteredUsers()) {
+  const admins = users.filter((user) => user.perfil === "Administrador").length;
+  const selectedUser = users.find((user) => user.id === selectedUserId);
+  const hasSearch = Boolean(String(userSearch?.value || "").trim());
+
+  setText(kpiUsersTotal, users.length);
+  setText(kpiUsersTotalHint, `${users.length} registro(s) cadastrados`);
+  setText(kpiUsersFiltered, records.length);
+  setText(kpiUsersFilteredHint, hasSearch ? `${records.length} resultado(s) encontrados` : "Busca sem filtro");
+  setText(kpiUsersAdmins, admins);
+  setText(kpiUsersSelected, selectedUser ? `ID ${selectedUser.id}` : "-");
+  setText(kpiUsersSelectedHint, selectedUser?.nome || "Nenhum usuario selecionado");
+}
+
 function renderUsersTable() {
-  if (users.length === 0) {
+  const records = getFilteredUsers();
+  renderUsersKpis(records);
+
+  if (records.length === 0) {
     usersTableBody.innerHTML = `
       <tr>
-        <td colspan="5">Nenhum usuario cadastrado.</td>
+        <td colspan="5">${users.length ? "Nenhum usuario encontrado." : "Nenhum usuario cadastrado."}</td>
       </tr>
     `;
     return;
   }
 
-  usersTableBody.innerHTML = users.map((user) => {
+  usersTableBody.innerHTML = records.map((user) => {
     const checked = user.id === selectedUserId ? "checked" : "";
     const selectedClass = user.id === selectedUserId ? "is-selected" : "";
 
     return `
-      <tr class="${selectedClass}">
+      <tr class="${selectedClass}" data-user-id="${user.id}">
         <td class="check-column"><input type="radio" name="selectedUser" value="${user.id}" ${checked}></td>
         <td>${user.id}</td>
         <td>${user.nome}</td>
@@ -77,12 +134,14 @@ async function loadSession() {
 
   if (storedUser) {
     userName.textContent = storedUser.nome;
+    userInitials.textContent = getInitials(storedUser.nome);
   }
 
   try {
     const result = await apiRequest("/api/auth/me");
     saveSession(token, result.user);
     userName.textContent = result.user.nome;
+    userInitials.textContent = getInitials(result.user.nome);
   } catch {
     clearSession();
     window.location.href = "login.html";
@@ -162,6 +221,14 @@ deleteButton?.addEventListener("click", async () => {
 });
 
 printButton?.addEventListener("click", () => window.print());
+userSearch?.addEventListener("input", renderUsersTable);
+usersTableBody?.addEventListener("click", (event) => {
+  const row = event.target.closest("[data-user-id]");
+
+  if (row) {
+    setSelection(Number(row.dataset.userId));
+  }
+});
 closeModalButton?.addEventListener("click", closeModal);
 cancelModalButton?.addEventListener("click", closeModal);
 

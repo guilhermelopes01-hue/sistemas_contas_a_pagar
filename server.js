@@ -137,6 +137,22 @@ function getLegacyUsersTable() {
   return `\`${dbName}\`.\`users\``;
 }
 
+function getPessoaTipoTable() {
+  return `\`${schemas.cadastro}\`.\`tbPessoaTipo\``;
+}
+
+function getPessoasTable() {
+  return `\`${schemas.cadastro}\`.\`tbPessoas\``;
+}
+
+function getTipoTituloTable() {
+  return `\`${schemas.financeiro}\`.\`tbTipoTitulo\``;
+}
+
+function getContasReceberTable() {
+  return `\`${schemas.financeiro}\`.\`tbContasReceber\``;
+}
+
 function getSchemaStatements() {
   return [
     `
@@ -587,6 +603,415 @@ async function deleteUser(userId) {
   return true;
 }
 
+function isDuplicateError(error) {
+  return error?.code === "ER_DUP_ENTRY";
+}
+
+function isForeignKeyError(error) {
+  return error?.code === "ER_NO_REFERENCED_ROW_2" || error?.code === "ER_ROW_IS_REFERENCED_2";
+}
+
+function getConflictMessage(error, fallbackMessage) {
+  if (isDuplicateError(error)) {
+    return fallbackMessage;
+  }
+
+  if (isForeignKeyError(error)) {
+    return "Registro vinculado a outra tabela do DER. Ajuste os vinculos antes de continuar.";
+  }
+
+  return "";
+}
+
+function parsePositiveId(value) {
+  const numberValue = Number(value);
+  return Number.isInteger(numberValue) && numberValue > 0 ? numberValue : null;
+}
+
+function parsePositiveInteger(value) {
+  const numberValue = Number(value);
+  return Number.isInteger(numberValue) && numberValue > 0 ? numberValue : null;
+}
+
+function isDateOnly(value, allowEmpty = false) {
+  if (!value) {
+    return allowEmpty;
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const parsedDate = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+}
+
+async function getPessoaTipoById(pessoaTipoId) {
+  const [rows] = await pool.query(
+    `
+      SELECT pessoa_tipo_id, nome
+      FROM ${getPessoaTipoTable()}
+      WHERE pessoa_tipo_id = ?
+      LIMIT 1
+    `,
+    [pessoaTipoId]
+  );
+
+  return rows[0] || null;
+}
+
+async function listPessoaTipos() {
+  const [rows] = await pool.query(`
+    SELECT pessoa_tipo_id, nome
+    FROM ${getPessoaTipoTable()}
+    ORDER BY pessoa_tipo_id
+  `);
+
+  return rows;
+}
+
+async function createPessoaTipo(nome) {
+  const [result] = await pool.query(
+    `
+      INSERT INTO ${getPessoaTipoTable()} (nome)
+      VALUES (?)
+    `,
+    [nome]
+  );
+
+  return getPessoaTipoById(result.insertId);
+}
+
+async function updatePessoaTipo(pessoaTipoId, nome) {
+  const [result] = await pool.query(
+    `
+      UPDATE ${getPessoaTipoTable()}
+      SET nome = ?
+      WHERE pessoa_tipo_id = ?
+    `,
+    [nome, pessoaTipoId]
+  );
+
+  return result.affectedRows > 0 ? getPessoaTipoById(pessoaTipoId) : null;
+}
+
+async function deletePessoaTipo(pessoaTipoId) {
+  const [result] = await pool.query(
+    `DELETE FROM ${getPessoaTipoTable()} WHERE pessoa_tipo_id = ?`,
+    [pessoaTipoId]
+  );
+
+  return result.affectedRows > 0;
+}
+
+function getPessoaSelectClause() {
+  return `
+    SELECT
+      pessoa.pessoa_id,
+      pessoa.nome,
+      pessoa.cpf,
+      DATE_FORMAT(pessoa.nascimento, '%Y-%m-%d') AS nascimento,
+      pessoa.telefone,
+      pessoa.pessoa_tipo_id,
+      tipo.nome AS pessoa_tipo_nome,
+      pessoa.atualizado_por,
+      atualizador.nome AS atualizado_por_nome,
+      DATE_FORMAT(pessoa.atualizado_em, '%Y-%m-%d') AS atualizado_em
+    FROM ${getPessoasTable()} pessoa
+    INNER JOIN ${getPessoaTipoTable()} tipo
+      ON tipo.pessoa_tipo_id = pessoa.pessoa_tipo_id
+    LEFT JOIN ${getMainUserTable()} atualizador
+      ON atualizador.usuario_id = pessoa.atualizado_por
+  `;
+}
+
+async function getPessoaById(pessoaId) {
+  const [rows] = await pool.query(
+    `
+      ${getPessoaSelectClause()}
+      WHERE pessoa.pessoa_id = ?
+      LIMIT 1
+    `,
+    [pessoaId]
+  );
+
+  return rows[0] || null;
+}
+
+async function listPessoas() {
+  const [rows] = await pool.query(`
+    ${getPessoaSelectClause()}
+    ORDER BY pessoa.pessoa_id
+  `);
+
+  return rows;
+}
+
+async function createPessoa(payload, authenticatedUserId) {
+  const [result] = await pool.query(
+    `
+      INSERT INTO ${getPessoasTable()}
+        (nome, cpf, nascimento, telefone, pessoa_tipo_id, atualizado_por)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `,
+    [
+      payload.nome,
+      payload.cpf,
+      payload.nascimento,
+      payload.telefone,
+      payload.pessoa_tipo_id,
+      authenticatedUserId
+    ]
+  );
+
+  return getPessoaById(result.insertId);
+}
+
+async function updatePessoa(pessoaId, payload, authenticatedUserId) {
+  const [result] = await pool.query(
+    `
+      UPDATE ${getPessoasTable()}
+      SET
+        nome = ?,
+        cpf = ?,
+        nascimento = ?,
+        telefone = ?,
+        pessoa_tipo_id = ?,
+        atualizado_por = ?,
+        atualizado_em = CURRENT_DATE
+      WHERE pessoa_id = ?
+    `,
+    [
+      payload.nome,
+      payload.cpf,
+      payload.nascimento,
+      payload.telefone,
+      payload.pessoa_tipo_id,
+      authenticatedUserId,
+      pessoaId
+    ]
+  );
+
+  return result.affectedRows > 0 ? getPessoaById(pessoaId) : null;
+}
+
+async function deletePessoa(pessoaId) {
+  const [result] = await pool.query(
+    `DELETE FROM ${getPessoasTable()} WHERE pessoa_id = ?`,
+    [pessoaId]
+  );
+
+  return result.affectedRows > 0;
+}
+
+async function getTipoTituloById(tipoTituloId) {
+  const [rows] = await pool.query(
+    `
+      SELECT tipo_titulo_id, descricao
+      FROM ${getTipoTituloTable()}
+      WHERE tipo_titulo_id = ?
+      LIMIT 1
+    `,
+    [tipoTituloId]
+  );
+
+  return rows[0] || null;
+}
+
+async function listTipoTitulos() {
+  const [rows] = await pool.query(`
+    SELECT tipo_titulo_id, descricao
+    FROM ${getTipoTituloTable()}
+    ORDER BY tipo_titulo_id
+  `);
+
+  return rows;
+}
+
+async function createTipoTitulo(descricao) {
+  const [result] = await pool.query(
+    `
+      INSERT INTO ${getTipoTituloTable()} (descricao)
+      VALUES (?)
+    `,
+    [descricao]
+  );
+
+  return getTipoTituloById(result.insertId);
+}
+
+async function updateTipoTitulo(tipoTituloId, descricao) {
+  const [result] = await pool.query(
+    `
+      UPDATE ${getTipoTituloTable()}
+      SET descricao = ?
+      WHERE tipo_titulo_id = ?
+    `,
+    [descricao, tipoTituloId]
+  );
+
+  return result.affectedRows > 0 ? getTipoTituloById(tipoTituloId) : null;
+}
+
+async function deleteTipoTitulo(tipoTituloId) {
+  const [result] = await pool.query(
+    `DELETE FROM ${getTipoTituloTable()} WHERE tipo_titulo_id = ?`,
+    [tipoTituloId]
+  );
+
+  return result.affectedRows > 0;
+}
+
+function getContasReceberSelectClause() {
+  return `
+    SELECT
+      conta.contas_receber_id,
+      conta.fornecedor_id,
+      pessoa.nome AS fornecedor_nome,
+      conta.valor,
+      DATE_FORMAT(conta.data_vencimento, '%Y-%m-%d') AS data_vencimento,
+      DATE_FORMAT(conta.data_pagamento, '%Y-%m-%d') AS data_pagamento,
+      conta.tipo_titulo_id,
+      tipo.descricao AS tipo_titulo_descricao,
+      conta.atualizado_por,
+      atualizador.nome AS atualizado_por_nome,
+      DATE_FORMAT(conta.atualizado_em, '%Y-%m-%d %H:%i:%s') AS atualizado_em
+    FROM ${getContasReceberTable()} conta
+    INNER JOIN ${getPessoasTable()} pessoa
+      ON pessoa.pessoa_id = conta.fornecedor_id
+    INNER JOIN ${getTipoTituloTable()} tipo
+      ON tipo.tipo_titulo_id = conta.tipo_titulo_id
+    LEFT JOIN ${getMainUserTable()} atualizador
+      ON atualizador.usuario_id = conta.atualizado_por
+  `;
+}
+
+async function getContaReceberById(contasReceberId) {
+  const [rows] = await pool.query(
+    `
+      ${getContasReceberSelectClause()}
+      WHERE conta.contas_receber_id = ?
+      LIMIT 1
+    `,
+    [contasReceberId]
+  );
+
+  return rows[0] || null;
+}
+
+async function listContasReceber() {
+  const [rows] = await pool.query(`
+    ${getContasReceberSelectClause()}
+    ORDER BY conta.contas_receber_id
+  `);
+
+  return rows;
+}
+
+async function createContaReceber(payload, authenticatedUserId) {
+  const [result] = await pool.query(
+    `
+      INSERT INTO ${getContasReceberTable()}
+        (fornecedor_id, valor, data_vencimento, data_pagamento, tipo_titulo_id, atualizado_por)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `,
+    [
+      payload.fornecedor_id,
+      payload.valor,
+      payload.data_vencimento,
+      payload.data_pagamento || null,
+      payload.tipo_titulo_id,
+      authenticatedUserId
+    ]
+  );
+
+  return getContaReceberById(result.insertId);
+}
+
+async function updateContaReceber(contasReceberId, payload, authenticatedUserId) {
+  const [result] = await pool.query(
+    `
+      UPDATE ${getContasReceberTable()}
+      SET
+        fornecedor_id = ?,
+        valor = ?,
+        data_vencimento = ?,
+        data_pagamento = ?,
+        tipo_titulo_id = ?,
+        atualizado_por = ?,
+        atualizado_em = CURRENT_TIMESTAMP
+      WHERE contas_receber_id = ?
+    `,
+    [
+      payload.fornecedor_id,
+      payload.valor,
+      payload.data_vencimento,
+      payload.data_pagamento || null,
+      payload.tipo_titulo_id,
+      authenticatedUserId,
+      contasReceberId
+    ]
+  );
+
+  return result.affectedRows > 0 ? getContaReceberById(contasReceberId) : null;
+}
+
+async function deleteContaReceber(contasReceberId) {
+  const [result] = await pool.query(
+    `DELETE FROM ${getContasReceberTable()} WHERE contas_receber_id = ?`,
+    [contasReceberId]
+  );
+
+  return result.affectedRows > 0;
+}
+
+function validatePessoaPayload(body) {
+  const payload = {
+    nome: body.nome?.trim(),
+    cpf: body.cpf?.trim(),
+    nascimento: body.nascimento?.trim(),
+    telefone: body.telefone?.trim(),
+    pessoa_tipo_id: parsePositiveId(body.pessoa_tipo_id)
+  };
+
+  if (
+    !payload.nome ||
+    payload.nome.length < 3 ||
+    !payload.cpf ||
+    payload.cpf.length > 14 ||
+    !isDateOnly(payload.nascimento) ||
+    !payload.telefone ||
+    payload.telefone.length > 20 ||
+    !payload.pessoa_tipo_id
+  ) {
+    return { error: "Preencha nome, cpf, nascimento, telefone e pessoa_tipo_id validos." };
+  }
+
+  return { payload };
+}
+
+function validateContaReceberPayload(body) {
+  const payload = {
+    fornecedor_id: parsePositiveId(body.fornecedor_id),
+    valor: parsePositiveInteger(body.valor),
+    data_vencimento: body.data_vencimento?.trim(),
+    data_pagamento: body.data_pagamento?.trim() || null,
+    tipo_titulo_id: parsePositiveId(body.tipo_titulo_id)
+  };
+
+  if (
+    !payload.fornecedor_id ||
+    !payload.valor ||
+    !isDateOnly(payload.data_vencimento) ||
+    !isDateOnly(payload.data_pagamento, true) ||
+    !payload.tipo_titulo_id
+  ) {
+    return { error: "Preencha fornecedor_id, valor, data_vencimento e tipo_titulo_id validos." };
+  }
+
+  return { payload };
+}
+
 function sendJson(response, statusCode, payload) {
   response.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(payload));
@@ -877,6 +1302,396 @@ async function handleApi(request, response) {
 
       sendJson(response, 200, { message: "Usuario excluido com sucesso." });
       return;
+    }
+  }
+
+  const protectedModulePaths = [
+    "/api/pessoa-tipos",
+    "/api/pessoas",
+    "/api/tipo-titulos",
+    "/api/contas-receber"
+  ];
+
+  if (protectedModulePaths.some((pathPrefix) => request.url?.startsWith(pathPrefix))) {
+    const authenticatedUser = await findUserByToken(request);
+
+    if (!authenticatedUser) {
+      sendJson(response, 401, { message: "Sessao invalida ou expirada." });
+      return;
+    }
+
+    const requestUrl = new URL(request.url, `http://${request.headers.host || "localhost"}`);
+    const pathname = requestUrl.pathname;
+
+    if (pathname.startsWith("/api/pessoa-tipos")) {
+      const idMatch = pathname.match(/^\/api\/pessoa-tipos\/(\d+)$/);
+      const pessoaTipoId = idMatch ? Number(idMatch[1]) : null;
+
+      if (request.method === "GET" && pathname === "/api/pessoa-tipos") {
+        sendJson(response, 200, { pessoaTipos: await listPessoaTipos() });
+        return;
+      }
+
+      if (request.method === "GET" && pessoaTipoId) {
+        const pessoaTipo = await getPessoaTipoById(pessoaTipoId);
+
+        if (!pessoaTipo) {
+          sendJson(response, 404, { message: "Tipo de pessoa nao encontrado." });
+          return;
+        }
+
+        sendJson(response, 200, { pessoaTipo });
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/pessoa-tipos") {
+        const body = await getRequestBody(request);
+        const nome = body.nome?.trim();
+
+        if (!nome || nome.length < 2) {
+          sendJson(response, 400, { message: "Preencha o campo nome." });
+          return;
+        }
+
+        try {
+          const pessoaTipo = await createPessoaTipo(nome);
+          sendJson(response, 201, { message: "Tipo de pessoa criado com sucesso.", pessoaTipo });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe um tipo de pessoa com este nome.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "PUT" && pessoaTipoId) {
+        const body = await getRequestBody(request);
+        const nome = body.nome?.trim();
+
+        if (!nome || nome.length < 2) {
+          sendJson(response, 400, { message: "Preencha o campo nome." });
+          return;
+        }
+
+        try {
+          const pessoaTipo = await updatePessoaTipo(pessoaTipoId, nome);
+
+          if (!pessoaTipo) {
+            sendJson(response, 404, { message: "Tipo de pessoa nao encontrado." });
+            return;
+          }
+
+          sendJson(response, 200, { message: "Tipo de pessoa atualizado com sucesso.", pessoaTipo });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe um tipo de pessoa com este nome.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "DELETE" && pessoaTipoId) {
+        try {
+          const deleted = await deletePessoaTipo(pessoaTipoId);
+
+          if (!deleted) {
+            sendJson(response, 404, { message: "Tipo de pessoa nao encontrado." });
+            return;
+          }
+
+          sendJson(response, 200, { message: "Tipo de pessoa excluido com sucesso." });
+        } catch (error) {
+          const message = getConflictMessage(error, "Nao foi possivel excluir o tipo de pessoa.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+    }
+
+    if (pathname.startsWith("/api/pessoas")) {
+      const idMatch = pathname.match(/^\/api\/pessoas\/(\d+)$/);
+      const pessoaId = idMatch ? Number(idMatch[1]) : null;
+
+      if (request.method === "GET" && pathname === "/api/pessoas") {
+        sendJson(response, 200, { pessoas: await listPessoas() });
+        return;
+      }
+
+      if (request.method === "GET" && pessoaId) {
+        const pessoa = await getPessoaById(pessoaId);
+
+        if (!pessoa) {
+          sendJson(response, 404, { message: "Pessoa nao encontrada." });
+          return;
+        }
+
+        sendJson(response, 200, { pessoa });
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/pessoas") {
+        const body = await getRequestBody(request);
+        const validation = validatePessoaPayload(body);
+
+        if (validation.error) {
+          sendJson(response, 400, { message: validation.error });
+          return;
+        }
+
+        try {
+          const pessoa = await createPessoa(validation.payload, authenticatedUser.id);
+          sendJson(response, 201, { message: "Pessoa criada com sucesso.", pessoa });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe uma pessoa cadastrada com este cpf.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "PUT" && pessoaId) {
+        const body = await getRequestBody(request);
+        const validation = validatePessoaPayload(body);
+
+        if (validation.error) {
+          sendJson(response, 400, { message: validation.error });
+          return;
+        }
+
+        try {
+          const pessoa = await updatePessoa(pessoaId, validation.payload, authenticatedUser.id);
+
+          if (!pessoa) {
+            sendJson(response, 404, { message: "Pessoa nao encontrada." });
+            return;
+          }
+
+          sendJson(response, 200, { message: "Pessoa atualizada com sucesso.", pessoa });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe uma pessoa cadastrada com este cpf.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "DELETE" && pessoaId) {
+        try {
+          const deleted = await deletePessoa(pessoaId);
+
+          if (!deleted) {
+            sendJson(response, 404, { message: "Pessoa nao encontrada." });
+            return;
+          }
+
+          sendJson(response, 200, { message: "Pessoa excluida com sucesso." });
+        } catch (error) {
+          const message = getConflictMessage(error, "Nao foi possivel excluir a pessoa.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+    }
+
+    if (pathname.startsWith("/api/tipo-titulos")) {
+      const idMatch = pathname.match(/^\/api\/tipo-titulos\/(\d+)$/);
+      const tipoTituloId = idMatch ? Number(idMatch[1]) : null;
+
+      if (request.method === "GET" && pathname === "/api/tipo-titulos") {
+        sendJson(response, 200, { tipoTitulos: await listTipoTitulos() });
+        return;
+      }
+
+      if (request.method === "GET" && tipoTituloId) {
+        const tipoTitulo = await getTipoTituloById(tipoTituloId);
+
+        if (!tipoTitulo) {
+          sendJson(response, 404, { message: "Tipo de titulo nao encontrado." });
+          return;
+        }
+
+        sendJson(response, 200, { tipoTitulo });
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/tipo-titulos") {
+        const body = await getRequestBody(request);
+        const descricao = body.descricao?.trim();
+
+        if (!descricao || descricao.length < 2) {
+          sendJson(response, 400, { message: "Preencha o campo descricao." });
+          return;
+        }
+
+        try {
+          const tipoTitulo = await createTipoTitulo(descricao);
+          sendJson(response, 201, { message: "Tipo de titulo criado com sucesso.", tipoTitulo });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe um tipo de titulo com esta descricao.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "PUT" && tipoTituloId) {
+        const body = await getRequestBody(request);
+        const descricao = body.descricao?.trim();
+
+        if (!descricao || descricao.length < 2) {
+          sendJson(response, 400, { message: "Preencha o campo descricao." });
+          return;
+        }
+
+        try {
+          const tipoTitulo = await updateTipoTitulo(tipoTituloId, descricao);
+
+          if (!tipoTitulo) {
+            sendJson(response, 404, { message: "Tipo de titulo nao encontrado." });
+            return;
+          }
+
+          sendJson(response, 200, { message: "Tipo de titulo atualizado com sucesso.", tipoTitulo });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe um tipo de titulo com esta descricao.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "DELETE" && tipoTituloId) {
+        try {
+          const deleted = await deleteTipoTitulo(tipoTituloId);
+
+          if (!deleted) {
+            sendJson(response, 404, { message: "Tipo de titulo nao encontrado." });
+            return;
+          }
+
+          sendJson(response, 200, { message: "Tipo de titulo excluido com sucesso." });
+        } catch (error) {
+          const message = getConflictMessage(error, "Nao foi possivel excluir o tipo de titulo.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+    }
+
+    if (pathname.startsWith("/api/contas-receber")) {
+      const idMatch = pathname.match(/^\/api\/contas-receber\/(\d+)$/);
+      const contasReceberId = idMatch ? Number(idMatch[1]) : null;
+
+      if (request.method === "GET" && pathname === "/api/contas-receber") {
+        sendJson(response, 200, { contasReceber: await listContasReceber() });
+        return;
+      }
+
+      if (request.method === "GET" && contasReceberId) {
+        const contaReceber = await getContaReceberById(contasReceberId);
+
+        if (!contaReceber) {
+          sendJson(response, 404, { message: "Conta a receber nao encontrada." });
+          return;
+        }
+
+        sendJson(response, 200, { contaReceber });
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/contas-receber") {
+        const body = await getRequestBody(request);
+        const validation = validateContaReceberPayload(body);
+
+        if (validation.error) {
+          sendJson(response, 400, { message: validation.error });
+          return;
+        }
+
+        try {
+          const contaReceber = await createContaReceber(validation.payload, authenticatedUser.id);
+          sendJson(response, 201, { message: "Conta a receber criada com sucesso.", contaReceber });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe uma conta a receber para este fornecedor_id.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "PUT" && contasReceberId) {
+        const body = await getRequestBody(request);
+        const validation = validateContaReceberPayload(body);
+
+        if (validation.error) {
+          sendJson(response, 400, { message: validation.error });
+          return;
+        }
+
+        try {
+          const contaReceber = await updateContaReceber(contasReceberId, validation.payload, authenticatedUser.id);
+
+          if (!contaReceber) {
+            sendJson(response, 404, { message: "Conta a receber nao encontrada." });
+            return;
+          }
+
+          sendJson(response, 200, { message: "Conta a receber atualizada com sucesso.", contaReceber });
+        } catch (error) {
+          const message = getConflictMessage(error, "Ja existe uma conta a receber para este fornecedor_id.");
+          if (message) {
+            sendJson(response, 409, { message });
+            return;
+          }
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === "DELETE" && contasReceberId) {
+        const deleted = await deleteContaReceber(contasReceberId);
+
+        if (!deleted) {
+          sendJson(response, 404, { message: "Conta a receber nao encontrada." });
+          return;
+        }
+
+        sendJson(response, 200, { message: "Conta a receber excluida com sucesso." });
+        return;
+      }
     }
   }
 
